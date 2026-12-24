@@ -227,8 +227,8 @@ border-top:1px solid var(--line);display:flex;padding-bottom:var(--safe-b);
 max-width:640px;margin:0 auto;
 }
 .tab{
-flex:1;background:none;border:none;padding:11px 1px 9px;cursor:pointer;
-font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+flex:1;background:none;border:none;padding:11px 0 9px;cursor:pointer;
+font-size:7.5px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);
 border-top:1px solid transparent;margin-top:-1px;
 }
 .tab.active{color:var(--ink);border-top-color:var(--ink)}
@@ -258,6 +258,31 @@ border-top:1px solid transparent;margin-top:-1px;
 .inspo-acts{display:flex;flex-direction:column;gap:6px}
 .inspo-acts .btn{padding:8px 10px;font-size:9px}
 .inspo-empty{grid-column:1/-1}
+
+
+.pbd-card{border:1px solid var(--line);padding:14px;margin:14px 0;background:#fff}
+.pbd-row{display:flex;gap:14px;align-items:center}
+.pbd-foto{width:92px;height:120px;flex:0 0 92px;border:1px solid var(--line);background:#f3efe7;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:var(--serif);font-size:30px;color:var(--muted)}
+.pbd-foto img{width:100%;height:100%;object-fit:cover}
+.pbd-info{min-width:0;flex:1}
+.pbd-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+.pbd-help{font-size:12px;color:var(--muted);line-height:1.45;margin-bottom:8px}
+.pbd-keyrow{display:flex;gap:8px;margin:8px 0}
+.pbd-keyrow input{flex:1;min-width:0;border:1px solid var(--line);background:#fff;padding:10px;font-size:13px;border-radius:0}
+.pbd-gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pbd-thumb{position:relative;background:#f3efe7;border:1px solid var(--line);cursor:pointer;overflow:hidden}
+.pbd-thumb img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}
+.pbd-thumb .ph{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.pbd-x{position:absolute;top:4px;right:4px;background:rgba(30,25,18,.72);color:#fff;border:none;width:22px;height:22px;font-size:14px;line-height:20px;cursor:pointer;padding:0}
+.pbd-date{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(20,15,8,.72));color:#f6ecd8;font-size:8px;letter-spacing:.12em;text-transform:uppercase;padding:14px 6px 5px}
+.pbd-stage{background:#f4ecdf;display:flex;justify-content:center}
+.pbd-stage img{width:100%;max-height:66vh;object-fit:contain;display:block}
+.pbd-names{padding:10px 14px 2px;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:#cdb389;background:#241a0e;line-height:1.6}
+.pbd-loading{padding:46px 18px 52px;text-align:center;background:linear-gradient(180deg,#c9aa7d,#8f6c41);color:#2b1c0c}
+.pbd-spin{width:26px;height:26px;border:2px solid rgba(43,28,12,.25);border-top-color:#2b1c0c;border-radius:50%;margin:0 auto 14px;animation:pbdspin 1s linear infinite}
+@keyframes pbdspin{to{transform:rotate(360deg)}}
+.pbd-loadtxt{font-family:var(--serif);font-size:20px}
+.pbd-loadsub{font-size:11px;color:#4a3315;margin-top:6px}
 
 
 .look-wrap{margin:16px 0}
@@ -422,6 +447,16 @@ z-index:60;max-width:88%;text-align:center;
       <div id="inspoList"></div>
     </section>
 
+    <!-- ============ PROBADOR ============ -->
+    <section id="view-probador" class="view">
+      <div class="section-head"><h2>Probador</h2><span class="rule"></span></div>
+      <p class="lede">Sube una foto tuya de cuerpo completo y pega tu llave gratuita de Google AI Studio. En cada look aparecerá el botón <b>Probar</b> para verte con la combinación puesta. Tu foto y tu llave se quedan guardadas solo en este iPhone; la foto se manda a Google solo cuando pulsas Probar.</p>
+      <div class="pbd-card" id="pbdPerfil"></div>
+      <div class="pbd-card" id="pbdKey"></div>
+      <div class="section-head" style="margin-top:28px"><h2>Tus pruebas</h2><span class="rule"></span></div>
+      <div id="pbdGaleria"></div>
+    </section>
+
   </main>
 
   <nav class="tabbar">
@@ -432,6 +467,7 @@ z-index:60;max-width:88%;text-align:center;
     <button class="tab" data-tab="colores">Estilo</button>
     <button class="tab" data-tab="inspo">Inspo</button>
     <button class="tab" data-tab="subir">Subir</button>
+    <button class="tab" data-tab="probador">Probar</button>
   </nav>
 
   <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
@@ -1002,6 +1038,7 @@ box.innerHTML='<div><b>'+Math.round(c.tMax)+'°</b> máx · <b>'+Math.round(c.tM
 const u=$('#updClima'); if(u) u.onclick=()=>refrescarClima();
 }
 
+const LK_REG=[];
 function lookHTML(o,opts){
 opts=opts||{};
 const order={chamarra:1,sueter:2,camisa:3,playera:4,pantalon:5,calzado:6,zapatos:6,tenis:6};
@@ -1019,7 +1056,12 @@ h+='<div class="look-hang"><span class="look-pin"></span>'+
 '<div class="look-name">'+esc(p.nombre)+'</div></div>';
 });
 h+='</div>'+(opts.sub?'<div class="look-sub">'+esc(opts.sub)+'</div>':'')+'</div>';
-if(opts.foot) h+=opts.foot;
+let foot=opts.foot||'';
+if(!foot && opts.probar){
+const lk=LK_REG.push({prendas:raw.slice(),ocasion:(o&&o.ocasion)||''})-1;
+foot='<div class="look-foot"><button class="btn solid small look-probar" data-lk="'+lk+'">Probar con mi foto</button></div>';
+}
+if(foot) h+=foot;
 h+='</div>';
 return h;
 }
@@ -1032,9 +1074,11 @@ const fav=el('button','btn small');
 const esf=esFav(fecha,o);
 fav.textContent=esf?'★ Favorito':'☆ Favorito';
 fav.onclick=()=>{ toggleFav(fecha,o); };
+const probar=el('button','btn small','Probar');
+probar.onclick=()=>probarLook(o);
 const ver=el('button','btn solid small','Ver grande');
 ver.onclick=()=>verOutfit(o,fecha);
-foot.appendChild(fav); foot.appendChild(ver);
+foot.appendChild(fav); foot.appendChild(probar); foot.appendChild(ver);
 div.querySelector('.look').appendChild(foot);
 return div;
 }
@@ -1099,7 +1143,7 @@ list.innerHTML='';
 if(!state.favoritos.length){ list.innerHTML='<div class="empty">Aún no tienes outfits favoritos.</div>'; return; }
 state.favoritos.forEach(f=>{
 const wrap=el('div','look-wrap');
-wrap.innerHTML=lookHTML({prendas:f.prendas,ocasion:f.ocasion},{label:fechaBonita(f.fecha)});
+wrap.innerHTML=lookHTML({prendas:f.prendas,ocasion:f.ocasion},{label:fechaBonita(f.fecha),probar:true});
 list.appendChild(wrap);
 });
 }
@@ -1181,7 +1225,7 @@ for(const c of scored){ const k=[...c.ids].sort().join(','); if(seen.has(k))cont
 if(!res.length){ toast('Necesito más prendas para combinar'); return; }
 let html='<div class="detail-title">Con esta prenda</div><div class="detail-sub">'+esc(p.nombre)+'</div>';
 res.forEach((ids,i)=>{
-html+=lookHTML({ocasion:p.ocasion,prendas:ids},{label:'Opción '+(i+1)});
+html+=lookHTML({ocasion:p.ocasion,prendas:ids},{label:'Opción '+(i+1),probar:true});
 });
 html+='<button class="btn ghost wide" id="cClose">Cerrar</button>';
 openSheet(html);
@@ -1192,11 +1236,13 @@ function verOutfit(o,fecha){
 openSheet(lookHTML(o,{label:'Look', big:true, sub:(fecha?(nombreDia(fecha)+' '+fechaBonita(fecha)):''),
 foot:'<div class="look-foot">'+
 '<button class="btn small" id="oFav">☆ Favorito</button>'+
-'<button class="btn solid small" id="oUse">Ya lo usé</button>'+
+'<button class="btn solid small" id="oProbar">Probar</button>'+
+'<button class="btn small" id="oUse">Ya lo usé</button>'+
 '<button class="btn small" id="oNo">No va conmigo</button>'+
 '<button class="btn small" id="oClose">Cerrar</button></div>'})+
 '');
 $('#oFav').onclick=()=>{ toggleFav(fecha||fechaCDMX(),o); closeSheet(); toast('Favoritos actualizado'); };
+$('#oProbar').onclick=()=>{ closeSheet(); probarLook({prendas:[...o.prendas],ocasion:o.ocasion||''}); };
 $('#oUse').onclick=()=>{ closeSheet(); marcarUsado(fecha||fechaCDMX(),[...o.prendas]); };
 $('#oNo').onclick=()=>{ excluirOutfit([...o.prendas]); };
 $('#oClose').onclick=closeSheet;
@@ -1647,6 +1693,7 @@ if(tab==='semana') renderWeek();
 if(tab==='hoy') renderHoy();
 if(tab==='colores'){ renderColores(); renderEstilo(); }
 if(tab==='subir') renderPendientes();
+if(tab==='probador' && typeof renderProbador==='function') renderProbador();
 }
 function renderAll(){ [renderHero,renderHoy,renderWeek,renderInventario].forEach(fn=>{ try{ fn(); }catch(e){ console.error(e); } }); }
 
@@ -1726,9 +1773,10 @@ const names=new Set(state.prendas.map(p=>colorNombre(p)));
 },1200);
 
 arrancar(false);
+if(typeof pbdInit==='function'){ try{ pbdInit(); }catch(e){ console.error(e); } }
 
 const h=(location.hash||'').replace('#','');
-if(['hoy','semana','inventario','colores','subir'].includes(h)) cambiarTab(h);
+if(['hoy','semana','inventario','colores','subir','probador'].includes(h)) cambiarTab(h);
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 
@@ -1843,7 +1891,7 @@ html+='<div class="day-block"><div class="day-title">'+esc(nombreDia(d.fecha))+'
 if(!d.prendas.length){
 html+='<div class="note" style="border:none;padding-top:6px">No encontré una combinación completa para este día.</div>';
 } else {
-html+=lookHTML({ocasion:r.tipo.occ,prendas:d.prendas},{label:'Look'});
+html+=lookHTML({ocasion:r.tipo.occ,prendas:d.prendas},{label:'Look',probar:true});
 }
 html+='</div>';
 });
@@ -2013,7 +2061,7 @@ if(res.length>=3) break;
 let html='<div class="detail-title">Outfits así</div>'+
 '<div class="detail-sub">Inspirado en tu foto · '+esc(it.colores.join(' + '))+'</div>';
 res.forEach((ids,i)=>{
-html+=lookHTML({ocasion:it.ocasion||'casual',prendas:ids},{label:'Opción '+(i+1)});
+html+=lookHTML({ocasion:it.ocasion||'casual',prendas:ids},{label:'Opción '+(i+1),probar:true});
 });
 html+='<button class="btn ghost wide" id="icClose">Cerrar</button>';
 openSheet(html);
@@ -2060,6 +2108,350 @@ if(h==='viajes'||h==='inspo'){ setTimeout(()=>{ if(typeof cambiarTab==='function
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initExtra);
 else initExtra();
+
+</script>
+<script>
+const PBD={personaMeta:{ts:0}, key:'', index:[], modelos:['gemini-3.1-flash-image','gemini-2.5-flash-image']};
+const PBD_KEY='pbd:key', PBD_IDX='pbd:index', PBD_META='pbd:personaMeta', PBD_FOTO='foto:pbd-persona';
+let PBD_PEND=null;
+
+function pbdHash(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))>>>0; return h.toString(36); }
+function pbdSig(o){
+const ids=((o&&o.prendas)||[]).slice().sort().join('-');
+return pbdHash(ids+'@'+((PBD.personaMeta&&PBD.personaMeta.ts)||0));
+}
+function pbdOrden(o){
+const order={chamarra:1,sueter:2,camisa:3,playera:4,pantalon:5,calzado:6,zapatos:6,tenis:6};
+return ((o&&o.prendas)||[]).map(id=>getPrenda(id)).filter(Boolean)
+.sort((a,b)=>(order[a.cat]||9)-(order[b.cat]||9));
+}
+function pbdPrompt(prendas){
+const lista=prendas.map((p,i)=>{
+const cat=(typeof CAT_LABEL!=='undefined'&&CAT_LABEL[p.cat])||p.cat||'prenda';
+const col=typeof colorNombre==='function'?colorNombre(p):(p.color||'');
+return (i+2)+') '+p.nombre+' — '+cat+', color '+(col||p.color||'');
+}).join('\n');
+return 'Virtual outfit try-on.\n'+
+'Image 1 is a real photograph of THIS man (the user). Preserve his identity exactly: the same face, hair, facial hair, skin tone, body type and proportions. Keep a natural relaxed standing pose and the same photographic look as image 1.\n'+
+'The following images are the garments of ONE complete outfit, in this order:\n'+lista+'\n'+
+'Create ONE single photorealistic full-body photograph (vertical framing, same style and lighting as image 1) of the same man wearing ONLY this complete outfit together: every garment listed, worn as real clothes, with realistic fit, drape, folds, colors, patterns and proportions matching the reference garment images. Replace his current clothes completely; the shoes go on his feet.\n'+
+'If a garment image is a simple product silhouette or icon, reproduce its color, garment type and shape faithfully as real fabric on his body.\n'+
+'Simple clean background similar to image 1, soft natural daylight, smartphone photo realism.\n'+
+'Output only the photograph: no text, no captions, no collage, no split frames, no side-by-side garment cutouts.';
+}
+function pbdB64(dataUrl){ const i=String(dataUrl).indexOf(','); return i>=0?String(dataUrl).slice(i+1):''; }
+function pbdResizeB64(src,max,q){
+return new Promise((res)=>{
+try{
+const img=new Image();
+img.onload=()=>{
+try{
+let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+const sc=Math.min(1,max/Math.max(w,h)); w=Math.max(1,Math.round(w*sc)); h=Math.max(1,Math.round(h*sc));
+const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+const g=cv.getContext('2d'); g.fillStyle='#ffffff'; g.fillRect(0,0,w,h); g.drawImage(img,0,0,w,h);
+res(pbdB64(cv.toDataURL('image/jpeg',q||0.85)));
+}catch(e){ res(''); }
+};
+img.onerror=()=>res('');
+img.src=src;
+}catch(e){ res(''); }
+});
+}
+function pbdResizeDataUrl(src,max,q){
+return new Promise((res)=>{
+try{
+const img=new Image();
+img.onload=()=>{
+try{
+let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+const sc=Math.min(1,max/Math.max(w,h)); w=Math.max(1,Math.round(w*sc)); h=Math.max(1,Math.round(h*sc));
+const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+cv.getContext('2d').drawImage(img,0,0,w,h);
+res(cv.toDataURL('image/jpeg',q||0.85));
+}catch(e){ res(''); }
+};
+img.onerror=()=>res('');
+img.src=src;
+}catch(e){ res(''); }
+});
+}
+async function pbdGemini(parts,key){
+let ultimo=null;
+for(const model of PBD.modelos){
+const url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent';
+let r;
+try{
+r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseModalities:['IMAGE']}})});
+}catch(e){ throw new Error('Sin conexión con Google. Revisa tu internet e intenta otra vez.'); }
+if(r.status===404){ ultimo=new Error('modelo no disponible'); continue; }
+if(!r.ok){
+let msg='';
+try{ const j=await r.json(); msg=(j.error&&(j.error.message||j.error.status))||''; }catch(e){}
+if(r.status===400 && /not found|not supported|unsupported|models\//i.test(msg)){ ultimo=new Error(msg.slice(0,140)); continue; }
+if(r.status===400) throw new Error('Google rechazó la petición: '+(msg.slice(0,140)||'revisa tu llave'));
+if(r.status===401||r.status===403) throw new Error('Tu llave de Google no es válida o no tiene permiso para este modelo.');
+if(r.status===429) throw new Error('Se agotó la cuota gratuita de Google por ahora. Intenta en un rato.');
+throw new Error('Google respondió '+r.status+(msg?': '+msg.slice(0,120):''));
+}
+const j=await r.json();
+const cand=j.candidates&&j.candidates[0];
+if(!cand){
+const fb=j.promptFeedback&&j.promptFeedback.blockReason;
+throw new Error(fb?('Google bloqueó la imagen ('+fb+').'):'Google no devolvió imagen.');
+}
+const out=(cand.content&&cand.content.parts)||[];
+for(const p of out){
+const inl=p.inlineData||p.inline_data;
+if(inl&&inl.data) return 'data:'+(inl.mimeType||inl.mime_type||'image/png')+';base64,'+inl.data;
+}
+const reason=cand.finishReason;
+if(reason==='SAFETY'||reason==='PROHIBITED_CONTENT'||reason==='IMAGE_SAFETY')
+throw new Error('Google bloqueó la imagen por seguridad. Prueba con otra foto (de cuerpo completo, sin otras personas).');
+const txt=out.map(p=>p.text).filter(Boolean).join(' ').slice(0,160);
+throw new Error(txt||'Google no devolvió imagen.');
+}
+throw ultimo||new Error('No hay modelo de imagen disponible.');
+}
+
+async function pbdInit(){
+await ensureStorage();
+try{ PBD.index=(await storeGet(PBD_IDX,[]))||[]; }catch(e){ PBD.index=[]; }
+try{ PBD.personaMeta=(await storeGet(PBD_META,{ts:0}))||{ts:0}; }catch(e){ PBD.personaMeta={ts:0}; }
+try{ PBD.key=(await storeGet(PBD_KEY,''))||''; }catch(e){ PBD.key=''; }
+renderProbador();
+}
+
+function renderProbador(){
+const perfil=document.querySelector('#pbdPerfil'); if(!perfil) return;
+const tieneFoto=!!(PBD.personaMeta&&PBD.personaMeta.ts);
+perfil.innerHTML=
+'<div class="pbd-row">'+
+'<div class="pbd-foto">'+(tieneFoto?'<img alt="Tu foto">':'<span>+</span>')+'</div>'+
+'<div class="pbd-info">'+
+'<div class="pbd-title">Tu foto</div>'+
+'<div class="pbd-help">De cuerpo completo, de pie, con buena luz y sin otras personas.</div>'+
+'<button class="btn small" id="pbdPick">'+(tieneFoto?'Cambiar foto':'Subir foto')+'</button>'+
+(tieneFoto?' <button class="link" id="pbdDelFoto">Quitar</button>':'')+
+'<input type="file" id="pbdFile" accept="image/*" hidden>'+
+'</div>'+
+'</div>';
+const pick=document.querySelector('#pbdPick'), file=document.querySelector('#pbdFile');
+pick.onclick=()=>file.click();
+file.onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(f) pbdGuardarPersona(f); };
+if(tieneFoto){
+storeGet(PBD_FOTO,'').then(u=>{ const im=document.querySelector('.pbd-foto img'); if(im&&u) im.src=u; });
+const del=document.querySelector('#pbdDelFoto');
+if(del) del.onclick=async()=>{
+try{ await idbDel(PBD_FOTO); }catch(e){}
+PBD.personaMeta={ts:0}; await storeSet(PBD_META,{ts:0});
+renderProbador(); toast('Foto quitada');
+};
+}
+const keybox=document.querySelector('#pbdKey'); if(keybox){
+keybox.innerHTML=
+'<div class="pbd-title">Llave de Google AI Studio</div>'+
+'<div class="pbd-help">Gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (botón <i>Create API key</i>). Se guarda solo en este iPhone.</div>'+
+'<div class="pbd-keyrow">'+
+'<input id="pbdKeyInput" type="password" autocomplete="off" placeholder="'+(PBD.key?'•••••••• guardada — pega otra para cambiarla':'Pega aquí tu llave (AIza...)')+'">'+
+'<button class="btn small" id="pbdKeySave">Guardar</button>'+
+'</div>'+
+(PBD.key?'<button class="link" id="pbdKeyDel">Borrar llave</button>':'');
+document.querySelector('#pbdKeySave').onclick=async()=>{
+const inp=document.querySelector('#pbdKeyInput'); const v=(inp.value||'').trim();
+if(!v){ toast('Pega tu llave'); return; }
+if(v.length<20){ toast('Esa llave se ve incompleta'); return; }
+await storeSet(PBD_KEY,v); PBD.key=v; renderProbador(); toast('Llave guardada');
+const p=PBD_PEND; PBD_PEND=null; if(p) probarLook(p);
+};
+const delk=document.querySelector('#pbdKeyDel');
+if(delk) delk.onclick=async()=>{ await storeSet(PBD_KEY,''); PBD.key=''; renderProbador(); toast('Llave borrada'); };
+}
+const gal=document.querySelector('#pbdGaleria'); if(gal){
+if(!PBD.index.length){ gal.innerHTML='<div class="empty">Aún no has probado un look. Pulsa <b>Probar</b> en cualquier combinación.</div>'; }
+else{
+gal.innerHTML='<div class="pbd-gal">'+PBD.index.map(it=>
+'<div class="pbd-thumb" data-sig="'+esc(it.sig)+'">'+
+(it.thumb?'<img src="'+it.thumb+'" alt="Look probado">':'<div class="ph">—</div>')+
+'<button class="pbd-x" data-sig="'+esc(it.sig)+'" aria-label="Borrar">×</button>'+
+'<div class="pbd-date">'+(it.ocasion?esc(cap(it.ocasion)):'Look')+'</div>'+
+'</div>').join('')+'</div>';
+gal.querySelectorAll('.pbd-thumb').forEach(t=>{
+t.onclick=(e)=>{ if(e.target.closest('.pbd-x')) return; pbdVerGuardado(t.dataset.sig); };
+});
+gal.querySelectorAll('.pbd-x').forEach(b=>{
+b.onclick=(e)=>{ e.stopPropagation(); pbdBorrar(b.dataset.sig); };
+});
+}
+}
+}
+
+async function pbdGuardarPersona(file){
+try{
+toast('Guardando tu foto…');
+const url=URL.createObjectURL(file);
+const img=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>rej(new Error('imagen inválida')); im.src=url; });
+let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+const sc=Math.min(1,1200/Math.max(w,h)); w=Math.max(1,Math.round(w*sc)); h=Math.max(1,Math.round(h*sc));
+const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+cv.getContext('2d').drawImage(img,0,0,w,h);
+URL.revokeObjectURL(url);
+const durl=cv.toDataURL('image/jpeg',0.86);
+await storeSet(PBD_FOTO,durl);
+PBD.personaMeta={ts:Date.now()};
+await storeSet(PBD_META,PBD.personaMeta);
+renderProbador();
+toast('Foto lista');
+const p=PBD_PEND; PBD_PEND=null; if(p) probarLook(p);
+}catch(e){ toast('No pude leer esa foto: '+(e.message||e)); }
+}
+
+async function pbdVerGuardado(sig){
+const durl=await storeGet('foto:tryon-'+sig,'');
+const it=(PBD.index||[]).find(x=>x.sig===sig);
+if(!durl){ toast('Ya no está esa foto'); return; }
+abrirTryon({dataUrl:durl,ocasion:it?it.ocasion:'',prendas:(it&&it.prendas)||[],sig:sig,guardado:true});
+}
+
+async function pbdBorrar(sig){
+try{ await idbDel('foto:tryon-'+sig); }catch(e){}
+PBD.index=(PBD.index||[]).filter(x=>x.sig!==sig);
+await storeSet(PBD_IDX,PBD.index);
+renderProbador();
+}
+
+async function pbdGuardar(sig,dataUrl,o){
+await storeSet('foto:tryon-'+sig,dataUrl);
+const thumb=await pbdResizeDataUrl(dataUrl,300,0.7);
+let idx=(PBD.index||[]).filter(x=>x.sig!==sig);
+idx.unshift({sig:sig,ts:Date.now(),ocasion:(o&&o.ocasion)||'',prendas:((o&&o.prendas)||[]).slice(),thumb:thumb});
+if(idx.length>24){
+const sobran=idx.slice(24); idx=idx.slice(0,24);
+for(const s of sobran){ try{ await idbDel('foto:tryon-'+s.sig); }catch(e){} }
+}
+PBD.index=idx;
+await storeSet(PBD_IDX,idx);
+}
+
+function abrirTryon(res){
+const arr=pbdOrden({prendas:res.prendas||[]});
+const names=arr.map(p=>p.nombre).join(' · ');
+openSheet('<div class="look big">'+
+'<div class="look-head"><div class="look-brand">Mi Clóset <i>Atelier</i></div>'+
+'<div class="look-meta"><span class="lm-l">Probador</span><span class="lm-r">'+esc(cap(res.ocasion||'Look'))+'</span></div></div>'+
+'<div class="pbd-stage"><img src="'+res.dataUrl+'" alt="Tú con el look"></div>'+
+(names?'<div class="pbd-names">'+esc(names)+'</div>':'')+
+'<div class="look-foot">'+
+'<button class="btn small" id="trShare">Guardar / compartir</button>'+
+'<button class="btn solid small" id="trAgain">Otra vez</button>'+
+'<button class="btn small" id="trClose">Cerrar</button>'+
+'</div></div>');
+const $t=s=>document.querySelector(s);
+$t('#trShare').onclick=()=>pbdCompartir(res.dataUrl,'mi-closet-look.jpg');
+$t('#trClose').onclick=closeSheet;
+$t('#trAgain').onclick=async()=>{
+const o={prendas:(res.prendas||[]).slice(),ocasion:res.ocasion||''};
+const sig=res.sig||pbdSig(o);
+try{ await idbDel('foto:tryon-'+sig); }catch(e){}
+PBD.index=(PBD.index||[]).filter(x=>x.sig!==sig);
+await storeSet(PBD_IDX,PBD.index);
+probarLook(o);
+};
+}
+
+async function pbdCompartir(dataUrl,nombre){
+try{
+const blob=await (await fetch(dataUrl)).blob();
+const file=new File([blob],nombre||'look.jpg',{type:blob.type||'image/jpeg'});
+if(navigator.canShare&&navigator.canShare({files:[file]})){
+await navigator.share({files:[file],title:'Mi Clóset'});
+return;
+}
+}catch(e){ if(e&&e.name==='AbortError') return; }
+const a=document.createElement('a'); a.href=dataUrl; a.download=nombre||'look.jpg';
+document.body.appendChild(a); a.click(); a.remove();
+}
+
+function pbdCargando(o){
+openSheet('<div class="look big">'+
+'<div class="look-head"><div class="look-brand">Mi Clóset <i>Atelier</i></div>'+
+'<div class="look-meta"><span class="lm-l">Probador</span><span class="lm-r">'+esc(cap((o&&o.ocasion)||''))+'</span></div></div>'+
+'<div class="pbd-loading"><div class="pbd-spin"></div><div class="pbd-loadtxt">Creando tu foto con IA…</div>'+
+'<div class="pbd-loadsub">Puede tardar 10–30 segundos. No cierres la app.</div></div></div>');
+}
+
+function pbdPedirFoto(o,motivo){
+PBD_PEND=o||null;
+openSheet('<div class="detail-title">Falta tu foto</div>'+
+'<div class="detail-sub">'+(motivo||'Sube una foto tuya de cuerpo completo para verte con cada look.')+'</div>'+
+'<div class="pbd-help" style="padding:0 4px 12px">Tip: de pie, cuerpo entero, buena luz, sin otras personas. Se queda guardada solo en tu iPhone.</div>'+
+'<input type="file" id="pbdFileSheet" accept="image/*" hidden>'+
+'<div class="btn-row"><button class="btn solid" id="pbdPickSheet">Elegir foto</button><button class="btn ghost" id="pbdCloseSheet">Cerrar</button></div>');
+const f=document.querySelector('#pbdFileSheet');
+document.querySelector('#pbdPickSheet').onclick=()=>f.click();
+f.onchange=e=>{ const file=e.target.files&&e.target.files[0]; e.target.value=''; if(!file) return; closeSheet(); pbdGuardarPersona(file); };
+document.querySelector('#pbdCloseSheet').onclick=()=>{ PBD_PEND=null; closeSheet(); };
+}
+
+function pbdPedirLlave(o,motivo){
+PBD_PEND=o||null;
+openSheet('<div class="detail-title">Falta tu llave de Google AI Studio</div>'+
+'<div class="detail-sub">'+(motivo||'Para generar la foto con IA se usa una llave gratuita de Google AI Studio.')+'</div>'+
+'<div class="pbd-help" style="padding:0 4px 12px">Entra a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, pulsa <i>Create API key</i> y pégala aquí. Solo se guarda en tu iPhone.</div>'+
+'<div class="pbd-keyrow" style="padding:0 4px"><input id="pbdKeySheetInput" type="password" autocomplete="off" placeholder="AIza..."><button class="btn solid small" id="pbdKeySheetSave">Guardar</button></div>'+
+'<div class="btn-row"><button class="btn ghost" id="pbdKeySheetClose">Cerrar</button></div>');
+document.querySelector('#pbdKeySheetSave').onclick=async()=>{
+const v=(document.querySelector('#pbdKeySheetInput').value||'').trim();
+if(v.length<20){ toast('Esa llave se ve incompleta'); return; }
+await storeSet(PBD_KEY,v); PBD.key=v; renderProbador(); closeSheet(); toast('Llave guardada');
+const p=PBD_PEND; PBD_PEND=null; if(p) probarLook(p);
+};
+document.querySelector('#pbdKeySheetClose').onclick=()=>{ PBD_PEND=null; closeSheet(); };
+}
+
+async function probarLook(o){
+try{
+await ensureStorage();
+if(!o||!((o.prendas||[]).length)){ toast('Este look no tiene prendas'); return; }
+const sig=pbdSig(o);
+const cached=await storeGet('foto:tryon-'+sig,'');
+if(cached) return abrirTryon({dataUrl:cached,prendas:o.prendas,ocasion:o.ocasion,sig:sig});
+if(!(PBD.personaMeta&&PBD.personaMeta.ts)) return pbdPedirFoto(o);
+if(!PBD.key) return pbdPedirLlave(o);
+const persona=await storeGet(PBD_FOTO,'');
+if(!persona) return pbdPedirFoto(o);
+pbdCargando(o);
+const arr=pbdOrden(o);
+const parts=[];
+parts.push({text:pbdPrompt(arr)});
+const per=pbdB64(await pbdResizeDataUrl(persona,1024,0.85));
+if(!per) throw new Error('No pude leer tu foto. Súbela otra vez.');
+parts.push({inlineData:{mimeType:'image/jpeg',data:per}});
+for(const p of arr){
+const b64=await pbdResizeB64(imgPath(p),480,0.8);
+if(b64) parts.push({inlineData:{mimeType:'image/jpeg',data:b64}});
+}
+const dataUrl=await pbdGemini(parts,PBD.key);
+await pbdGuardar(sig,dataUrl,o);
+if(document.querySelector('#sheet')&&!document.querySelector('#sheet').hidden){
+abrirTryon({dataUrl:dataUrl,prendas:o.prendas,ocasion:o.ocasion,sig:sig});
+}
+}catch(e){
+openSheet('<div class="detail-title">No se pudo generar</div>'+
+'<div class="detail-sub">'+esc((e&&e.message)||String(e))+'</div>'+
+'<div class="btn-row"><button class="btn ghost" id="pbdErrClose">Cerrar</button></div>');
+const b=document.querySelector('#pbdErrClose'); if(b) b.onclick=closeSheet;
+}
+}
+
+document.addEventListener('click',function(e){
+const b=(e.target&&e.target.closest)?e.target.closest('.look-probar'):null;
+if(!b) return;
+const o=(typeof LK_REG!=='undefined')?LK_REG[+b.getAttribute('data-lk')]:null;
+if(o) probarLook(o);
+});
+
 
 </script>
 </body>
