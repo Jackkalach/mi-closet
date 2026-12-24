@@ -260,6 +260,12 @@ border-top:1px solid transparent;margin-top:-1px;
 .inspo-empty{grid-column:1/-1}
 
 
+.crop-wrap{position:relative;display:block;max-width:100%;margin:14px 0;border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;overflow:hidden}
+.crop-wrap img{display:block;width:100%;height:auto;pointer-events:none}
+.crop-rect{position:absolute;border:1.5px solid var(--ink);background:rgba(0,0,0,.08);pointer-events:none}
+.crop-cola{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;min-height:14px}
+
+
 #toast{
 position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-b) + 78px);
 background:var(--ink);color:#fff;padding:12px 18px;font-size:11.5px;letter-spacing:.06em;
@@ -544,20 +550,112 @@ localStorage.setItem(STORE_KEY,JSON.stringify(lite));
 
 const SDK=(typeof window!=='undefined'&&window.mist)?window.mist:null;
 const PHOTO_CACHE={};
+const IDB_NAME='micloset_db', IDB_STORE='kv';
+let __idbP=null, __storageListo=false;
+function esFotoKey(k){ return String(k).indexOf('foto:')===0; }
+function idbOpen(){
+if(typeof indexedDB==='undefined') return Promise.resolve(null);
+if(__idbP) return __idbP;
+__idbP=new Promise((res)=>{
+try{
+const rq=indexedDB.open(IDB_NAME,1);
+rq.onupgradeneeded=()=>{ const db=rq.result; if(!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE); };
+rq.onsuccess=()=>res(rq.result);
+rq.onerror=()=>res(null);
+rq.onblocked=()=>res(null);
+}catch(e){ res(null); }
+});
+return __idbP;
+}
+async function idbGet(k){
+const db=await idbOpen(); if(!db) return undefined;
+return new Promise((res)=>{
+try{
+const rq=db.transaction(IDB_STORE,'readonly').objectStore(IDB_STORE).get(k);
+rq.onsuccess=()=>res(rq.result);
+rq.onerror=()=>res(undefined);
+}catch(e){ res(undefined); }
+});
+}
+async function idbSet(k,v){
+const db=await idbOpen(); if(!db) throw new Error('sin IndexedDB');
+return new Promise((res,rej)=>{
+try{
+const tx=db.transaction(IDB_STORE,'readwrite');
+tx.objectStore(IDB_STORE).put(v,k);
+tx.oncomplete=()=>res(true);
+tx.onerror=()=>rej(tx.error||new Error('IDB error'));
+tx.onabort=()=>rej(tx.error||new Error('IDB abort'));
+}catch(e){ rej(e); }
+});
+}
+async function idbDel(k){
+const db=await idbOpen(); if(!db) return;
+return new Promise((res)=>{
+try{
+const tx=db.transaction(IDB_STORE,'readwrite'); tx.objectStore(IDB_STORE).delete(k);
+tx.oncomplete=()=>res(); tx.onerror=()=>res(); tx.onabort=()=>res();
+}catch(e){ res(); }
+});
+}
+async function ensureStorage(){
+if(__storageListo) return; __storageListo=true;
+try{
+const mov=[];
+for(let i=0;i<localStorage.length;i++){
+const k=localStorage.key(i);
+if(k&&k.indexOf('micloset_foto:')===0) mov.push(k);
+}
+for(const k of mov){
+try{
+const raw=localStorage.getItem(k); if(!raw) continue;
+const key=k.slice('micloset_'.length);
+const val=JSON.parse(raw);
+const existe=await idbGet(key);
+if(existe===undefined||existe===null||existe==='') await idbSet(key,val);
+localStorage.removeItem(k);
+}catch(e){}
+}
+}catch(e){}
+}
 async function storeGet(k,def){
 if(SDK&&SDK.storage&&SDK.storage.get){
 try{ const v=await SDK.storage.get(k,{shared:true}); if(v!==undefined&&v!==null) return v; }catch(e){}
 }
+if(esFotoKey(k)){
+const v=await idbGet(k);
+if(v!==undefined&&v!==null&&v!=='') return v;
+}
 try{ const raw=localStorage.getItem('micloset_'+k); if(raw) return JSON.parse(raw); }catch(e){}
+if(!esFotoKey(k)){
+const v=await idbGet(k);
+if(v!==undefined&&v!==null) return v;
+}
 return def;
 }
 async function storeSet(k,v){
-try{ localStorage.setItem('micloset_'+k,JSON.stringify(v)); }catch(e){}
-if(SDK&&SDK.storage&&SDK.storage.set){
-try{ await SDK.storage.set(k,v,{shared:true}); }catch(e){}
+if(esFotoKey(k)){
+let ok=false;
+try{ await idbSet(k,v); ok=true; }catch(e){}
+try{ localStorage.removeItem('micloset_'+k); }catch(e){}
+if(SDK&&SDK.storage&&SDK.storage.set){ try{ await SDK.storage.set(k,v,{shared:true}); ok=true; }catch(e){} }
+if(!ok){
+try{ localStorage.setItem('micloset_'+k,JSON.stringify(v)); ok=true; }catch(e){}
 }
+if(!ok) throw new Error('No hay espacio para guardar la foto');
+return true;
+}
+let ok=false;
+try{ localStorage.setItem('micloset_'+k,JSON.stringify(v)); ok=true; }catch(e){}
+if(SDK&&SDK.storage&&SDK.storage.set){ try{ await SDK.storage.set(k,v,{shared:true}); ok=true; }catch(e){} }
+if(!ok){
+try{ await idbSet(k,v); ok=true; try{ localStorage.removeItem('micloset_'+k); }catch(e){} }catch(e){}
+}
+if(!ok) throw new Error('No se pudo guardar');
+return true;
 }
 async function _prendas(){
+await ensureStorage();
 if(!Object.keys(REFIMGS).length){
 const r=await storeGet('refimgs',{}); if(r) Object.assign(REFIMGS,r);
 }
@@ -1302,7 +1400,8 @@ c.innerHTML='<div class="ph-row"><div class="pv"><img src="'+x.url+'"></div><div
 '<div class="fld"><label>Color</label><div class="mini-chips swatches cols"></div></div>'+
 '<div class="fld"><label>Ocasión</label><div class="mini-chips occs"></div></div>'+
 '<div class="fld"><label>Tejido (opcional)</label><input type="text" class="tej" placeholder="algodón, lino, lana…"></div>'+
-'<div class="fld"><label>Nombre</label><input type="text" class="nom" placeholder="'+esc(nombreAuto(x))+'"></div>'+
+'<div class="fld"><label>Nombre</label><input type="text" class="nom" placeholder="'+esc(nombreAuto(x))+'"</div>'+
+'<button class="link recortar">✂︎ Separar varias prendas de esta foto</button>'+
 '<button class="link quitar">Quitar esta foto</button>'+
 '</div></div>';
 const cc=c.querySelector('.cats');
@@ -1324,13 +1423,61 @@ c.querySelector('.tej').oninput=e=>x.tejido=e.target.value;
 c.querySelector('.nom').value=x.nombre||'';
 c.querySelector('.nom').oninput=e=>x.nombre=e.target.value;
 c.querySelector('.quitar').onclick=()=>{ pendientes.splice(i,1); renderPendientes(); };
+c.querySelector('.recortar').onclick=()=>abrirRecorte(x.file);
 box.appendChild(c);
 });
+}
+function abrirRecorte(file){
+openSheet('<div class="detail-title">Varias prendas en una foto</div>'+
+'<div class="detail-sub">Arrastra un recuadro alrededor de cada prenda. Cada recuadro se agrega a la cola; puedes sacar varias de la misma foto.</div>'+
+'<div id="cropWrap" class="crop-wrap"><img id="cropImg" alt=""><div id="cropRect" class="crop-rect" hidden></div></div>'+
+'<div id="cropCola" class="crop-cola"></div>'+
+'<button class="btn solid wide" id="cropListo">Listo</button>');
+const img=$('#cropImg'), wrap=$('#cropWrap'), rect=$('#cropRect');
+img.src=URL.createObjectURL(file);
+let drag=null, sel=null, n=0;
+const rel=(e)=>{ const r=wrap.getBoundingClientRect(); return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)), y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}; };
+wrap.onpointerdown=(e)=>{ e.preventDefault(); const p=rel(e); drag={x0:p.x,y0:p.y}; sel=null; rect.hidden=true;
+try{ wrap.setPointerCapture(e.pointerId); }catch(err){} };
+wrap.onpointermove=(e)=>{
+if(!drag) return;
+const p=rel(e); const x=Math.min(drag.x0,p.x), y=Math.min(drag.y0,p.y), w=Math.abs(p.x-drag.x0), h=Math.abs(p.y-drag.y0);
+sel={x,y,w,h};
+const r=wrap.getBoundingClientRect();
+rect.hidden=false; rect.style.left=(x*r.width)+'px'; rect.style.top=(y*r.height)+'px';
+rect.style.width=(w*r.width)+'px'; rect.style.height=(h*r.height)+'px';
+};
+const soltar=()=>{
+if(!drag) return; drag=null;
+if(!sel||sel.w<0.05||sel.h<0.05){ sel=null; rect.hidden=true; return; }
+agregarRecorte(img, sel, ()=>{
+n++; const cola=$('#cropCola'); if(cola) cola.textContent='Agregadas '+n+' prenda'+(n>1?'s':'')+' a la cola. Sigue marcando o toca Listo.';
+});
+sel=null; rect.hidden=true;
+};
+wrap.onpointerup=soltar;
+wrap.onpointercancel=()=>{ drag=null; sel=null; rect.hidden=true; };
+$('#cropListo').onclick=()=>{ closeSheet(); cambiarTab('subir'); toast('Revisa las prendas en la cola y guarda'); };
+}
+function agregarRecorte(img, sel, cb){
+const nw=img.naturalWidth||img.width, nh=img.naturalHeight||img.height;
+if(!nw||!nh){ toast('La foto aún no carga'); return; }
+const sx=Math.round(sel.x*nw), sy=Math.round(sel.y*nh);
+const sw=Math.max(1,Math.round(sel.w*nw)), sh=Math.max(1,Math.round(sel.h*nh));
+const cv=document.createElement('canvas'); cv.width=sw; cv.height=sh;
+cv.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,sw,sh);
+cv.toBlob((blob)=>{
+if(!blob){ toast('No pude recortar la foto'); return; }
+const f=new File([blob],'recorte.jpg',{type:'image/jpeg'});
+pendientes.push({file:f,url:URL.createObjectURL(blob),cat:'playera',color:'blanco',tejido:'',ocasion:'casual',nombre:''});
+renderPendientes();
+if(cb) cb();
+},'image/jpeg',0.88);
 }
 async function guardarPendientes(){
 if(!pendientes.length) return;
 const btn=$('#guardarPendientes'); btn.disabled=true;
-let ok=0, fail=0;
+let ok=0, fail=0; const fallidas=[];
 for(let i=0;i<pendientes.length;i++){
 const x=pendientes[i];
 btn.textContent='Subiendo '+(i+1)+' de '+pendientes.length+'…';
@@ -1339,14 +1486,14 @@ const up=await apiSubirFoto(x.file);
 await apiPost('prendas',{cat:x.cat,color:HEX_COLOR[x.color]||'#cccccc',cnombre:x.color,
 ocasion:x.ocasion,tejido:x.tejido||'',tipo:'',nombre:x.nombre.trim()||nombreAuto(x),img:up.img,ref:0});
 ok++;
-}catch(e){ fail++; }
+}catch(e){ fail++; fallidas.push(x); console.error('No se pudo guardar prenda',e); }
 }
 btn.disabled=false;
-pendientes=[]; renderPendientes();
+pendientes=fallidas; renderPendientes();
 try{ await cargarPrendas(); }catch(e){}
 renderAll();
-cambiarTab('inventario');
-toast(fail?('Guardé '+ok+' y fallaron '+fail):('Guardé '+ok+' prenda'+(ok>1?'s':'')));
+if(!fail) cambiarTab('inventario');
+toast(fail?('Guardé '+ok+'; '+fail+' no se pudo guardar. Reintenta.'):('Guardé '+ok+' prenda'+(ok>1?'s':'')));
 }
 
 function descargarRespaldo(){
@@ -1636,6 +1783,7 @@ const NEUTRAL_COLS=['blanco','crema','beige','caqui','gris','gris oscuro','negro
 let inspoItems=[];
 
 async function cargarInspo(){
+try{ await ensureStorage(); }catch(e){}
 try{ const arr=await storeGet(INSPO_KEY,[]); inspoItems=Array.isArray(arr)?arr:[]; }catch(e){ inspoItems=[]; }
 for(const it of inspoItems){
 if(it.img&&!PHOTO_CACHE[it.img]){
