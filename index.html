@@ -260,6 +260,36 @@ border-top:1px solid transparent;margin-top:-1px;
 .inspo-empty{grid-column:1/-1}
 
 
+.look-wrap{margin:16px 0}
+.look{position:relative;border:1px solid #4a3620;overflow:hidden;background:#241a0e;color:#f5ead6}
+.look-head{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:13px 15px 11px;background:linear-gradient(180deg,#3a2a18,#241a0e)}
+.look-brand{font-family:var(--serif);font-size:17px;letter-spacing:.03em;color:#f1e3c9;white-space:nowrap;line-height:1.1}
+.look-brand i{font-style:italic;color:#d9b478}
+.look-meta{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:#d4b886;line-height:1.2}
+.look-meta .lm-r{color:#8f7350}
+.look-stage{position:relative;padding:24px 10px 14px;background:
+radial-gradient(95% 70% at 50% 0%, rgba(255,236,196,.5), rgba(255,236,196,0) 62%),
+repeating-linear-gradient(90deg, rgba(64,42,20,.14) 0 1px, rgba(64,42,20,0) 1px 18px),
+linear-gradient(180deg,#c9aa7d 0%,#ad8a5a 45%,#8f6c41 100%)}
+.look-stage::before{content:'';position:absolute;left:50%;top:12px;transform:translateX(-50%);width:64%;height:calc(100% - 22px);
+border-radius:999px 999px 3px 3px;background:linear-gradient(180deg,#f4e6cd,#e2cda9);
+box-shadow:inset 0 0 22px rgba(96,64,28,.45),0 0 0 2px rgba(96,64,28,.35);opacity:.92}
+.look-rail{position:absolute;left:0;right:0;top:41px;height:3px;background:linear-gradient(180deg,#f2d79f,#8a6636);box-shadow:0 2px 5px rgba(30,18,4,.45);z-index:1}
+.look-hangers{position:relative;z-index:2;display:flex;justify-content:center;align-items:flex-start;gap:8px}
+.look-hang{flex:1 1 0;min-width:0;max-width:120px;display:flex;flex-direction:column;align-items:center}
+.look-pin{display:block;width:5px;height:14px;background:linear-gradient(180deg,#f0d49a,#8b6738);border-radius:1px;box-shadow:0 1px 2px rgba(20,12,2,.5)}
+.look-pic{width:100%;aspect-ratio:3/4;background:#fbf6ec;padding:4px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(70,45,18,.35);box-shadow:0 7px 14px rgba(35,20,5,.35)}
+.look-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.look-name{margin-top:6px;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;line-height:1.3;color:#fbf1dd;opacity:.88;text-align:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.look-sub{position:relative;z-index:2;margin-top:10px;text-align:center;font-family:var(--serif);font-style:italic;font-size:14px;color:#3f2a10}
+.look-foot{display:flex;gap:8px;padding:10px 12px;background:#241a0e}
+.look-foot .btn{flex:1;background:transparent;color:#f0e2c8;border-color:rgba(240,226,200,.4)}
+.look-foot .btn.solid{background:#f0e2c8;color:#241a0e;border-color:#f0e2c8}
+.look.big .look-pic{padding:6px}
+.look.big .look-name{font-size:8.5px}
+.look-wrap .look{margin:0}
+
+
 .crop-wrap{position:relative;display:block;max-width:100%;margin:14px 0;border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;overflow:hidden}
 .crop-wrap img{display:block;width:100%;height:auto;pointer-events:none}
 .crop-rect{position:absolute;border:1.5px solid var(--ink);background:rgba(0,0,0,.08);pointer-events:none}
@@ -972,20 +1002,32 @@ box.innerHTML='<div><b>'+Math.round(c.tMax)+'°</b> máx · <b>'+Math.round(c.tM
 const u=$('#updClima'); if(u) u.onclick=()=>refrescarClima();
 }
 
-function renderOutfitCard(o,fecha){
-const div=el('div','ocard');
-const head=el('div','ocard-head');
-head.innerHTML='<span class="ocard-label">Opción</span><span class="ocard-occ">'+esc(cap(o.ocasion))+'</span>';
-div.appendChild(head);
-o.prendas.forEach(pid=>{
-const p=getPrenda(pid); if(!p) return;
-const row=el('div','orow');
-row.innerHTML=renderThumb(p)+'<div class="oinfo"><div class="oname">'+esc(p.nombre)+'</div>'+
-'<div class="ocat">'+esc(CAT_LABEL[p.cat]||p.cat)+' · '+esc(cap(colorNombre(p)))+'</div></div>'+
-'<button class="keep-btn">Conservar</button>';
-div.appendChild(row);
+function lookHTML(o,opts){
+opts=opts||{};
+const order={chamarra:1,sueter:2,camisa:3,playera:4,pantalon:5,calzado:6,zapatos:6,tenis:6};
+const raw=(o&&(o.prendas||o.ids))||[];
+const arr=raw.map(id=>getPrenda(id)).filter(Boolean)
+.sort((a,b)=>(order[a.cat]||9)-(order[b.cat]||9));
+let h='<div class="look'+(opts.big?' big':'')+'">'+
+'<div class="look-head"><div class="look-brand">Mi Clóset <i>Atelier</i></div>'+
+'<div class="look-meta"><span class="lm-l">'+esc(opts.label||'Look')+'</span>'+
+'<span class="lm-r">'+esc(cap((o&&o.ocasion)||''))+'</span></div></div>'+
+'<div class="look-stage"><div class="look-rail"></div><div class="look-hangers">';
+arr.forEach(p=>{
+h+='<div class="look-hang"><span class="look-pin"></span>'+
+'<div class="look-pic"><img loading="lazy" src="'+esc(imgPath(p))+'" alt="'+esc(p.nombre)+'"></div>'+
+'<div class="look-name">'+esc(p.nombre)+'</div></div>';
 });
-const foot=el('div','ocard-foot');
+h+='</div>'+(opts.sub?'<div class="look-sub">'+esc(opts.sub)+'</div>':'')+'</div>';
+if(opts.foot) h+=opts.foot;
+h+='</div>';
+return h;
+}
+
+function renderOutfitCard(o,fecha){
+const div=el('div','look-wrap');
+div.innerHTML=lookHTML(o,{label:'Opción'});
+const foot=el('div','look-foot');
 const fav=el('button','btn small');
 const esf=esFav(fecha,o);
 fav.textContent=esf?'★ Favorito':'☆ Favorito';
@@ -993,10 +1035,7 @@ fav.onclick=()=>{ toggleFav(fecha,o); };
 const ver=el('button','btn solid small','Ver grande');
 ver.onclick=()=>verOutfit(o,fecha);
 foot.appendChild(fav); foot.appendChild(ver);
-div.appendChild(foot);
-div.querySelectorAll('.keep-btn').forEach(b=>b.onclick=()=>{
-const kept=b.classList.toggle('kept'); b.textContent=kept?'Conservada':'Conservar';
-});
+div.querySelector('.look').appendChild(foot);
 return div;
 }
 
@@ -1011,7 +1050,7 @@ return;
 }
 dia.outfits.forEach((o,i)=>{
 const card=renderOutfitCard(o,hoy);
-card.querySelector('.ocard-label').textContent='Opción '+(i+1);
+const l=card.querySelector('.lm-l'); if(l) l.textContent='Opción '+(i+1);
 wrap.appendChild(card);
 });
 }
@@ -1059,12 +1098,9 @@ const list=$('#favList'); if(!list) return;
 list.innerHTML='';
 if(!state.favoritos.length){ list.innerHTML='<div class="empty">Aún no tienes outfits favoritos.</div>'; return; }
 state.favoritos.forEach(f=>{
-const card=el('div','ocard');
-card.innerHTML='<div class="ocard-head"><span class="ocard-label">'+esc(fechaBonita(f.fecha))+'</span>'+
-'<span class="ocard-occ">'+esc(cap(f.ocasion||''))+'</span></div>';
-f.prendas.forEach(pid=>{const p=getPrenda(pid);if(p){const r=el('div','orow');r.innerHTML=renderThumb(p)+
-'<div class="oinfo"><div class="oname">'+esc(p.nombre)+'</div></div>';card.appendChild(r);}});
-list.appendChild(card);
+const wrap=el('div','look-wrap');
+wrap.innerHTML=lookHTML({prendas:f.prendas,ocasion:f.ocasion},{label:fechaBonita(f.fecha)});
+list.appendChild(wrap);
 });
 }
 
@@ -1145,11 +1181,7 @@ for(const c of scored){ const k=[...c.ids].sort().join(','); if(seen.has(k))cont
 if(!res.length){ toast('Necesito más prendas para combinar'); return; }
 let html='<div class="detail-title">Con esta prenda</div><div class="detail-sub">'+esc(p.nombre)+'</div>';
 res.forEach((ids,i)=>{
-html+='<div class="fld"><label>Opción '+(i+1)+'</label>';
-ids.forEach(pid=>{ const q=getPrenda(pid); if(!q) return;
-html+='<div class="orow">'+renderThumb(q)+'<div class="oinfo"><div class="oname">'+esc(q.nombre)+'</div>'+
-'<div class="ocat">'+esc(CAT_LABEL[q.cat]||q.cat)+' · '+esc(cap(colorNombre(q)))+'</div></div></div>'; });
-html+='</div>';
+html+=lookHTML({ocasion:p.ocasion,prendas:ids},{label:'Opción '+(i+1)});
 });
 html+='<button class="btn ghost wide" id="cClose">Cerrar</button>';
 openSheet(html);
@@ -1157,19 +1189,13 @@ $('#cClose').onclick=closeSheet;
 }
 
 function verOutfit(o,fecha){
-let rows='';
-o.prendas.forEach(pid=>{const p=getPrenda(pid);if(!p)return;
-rows+='<div class="orow">'+renderThumb(p)+'<div class="oinfo"><div class="oname">'+esc(p.nombre)+'</div>'+
-'<div class="ocat">'+esc(CAT_LABEL[p.cat]||p.cat)+' · '+esc(cap(colorNombre(p)))+'</div></div></div>';});
-openSheet('<div class="detail-title">'+esc(cap(o.ocasion||''))+'</div>'+
-'<div class="detail-sub">'+(fecha?esc(nombreDia(fecha)+' '+fechaBonita(fecha)):'')+'</div>'+
-'<div class="outfit-preview">'+rows+'</div>'+
-'<div class="btn-row">'+
-'<button class="btn warm" id="oFav">☆ Favorito</button>'+
-'<button class="btn solid" id="oUse">Ya lo usé</button>'+
-'<button class="btn danger" id="oNo">Este outfit no va conmigo</button>'+
-'<button class="btn ghost" id="oClose">Cerrar</button>'+
-'</div>');
+openSheet(lookHTML(o,{label:'Look', big:true, sub:(fecha?(nombreDia(fecha)+' '+fechaBonita(fecha)):''),
+foot:'<div class="look-foot">'+
+'<button class="btn small" id="oFav">☆ Favorito</button>'+
+'<button class="btn solid small" id="oUse">Ya lo usé</button>'+
+'<button class="btn small" id="oNo">No va conmigo</button>'+
+'<button class="btn small" id="oClose">Cerrar</button></div>'})+
+'');
 $('#oFav').onclick=()=>{ toggleFav(fecha||fechaCDMX(),o); closeSheet(); toast('Favoritos actualizado'); };
 $('#oUse').onclick=()=>{ closeSheet(); marcarUsado(fecha||fechaCDMX(),[...o.prendas]); };
 $('#oNo').onclick=()=>{ excluirOutfit([...o.prendas]); };
@@ -1817,11 +1843,7 @@ html+='<div class="day-block"><div class="day-title">'+esc(nombreDia(d.fecha))+'
 if(!d.prendas.length){
 html+='<div class="note" style="border:none;padding-top:6px">No encontré una combinación completa para este día.</div>';
 } else {
-d.prendas.forEach(pid=>{
-const p=getPrenda(pid); if(!p) return;
-html+='<div class="orow">'+renderThumb(p)+'<div class="oinfo"><div class="oname">'+esc(p.nombre)+'</div>'+
-'<div class="ocat">'+esc(CAT_LABEL[p.cat]||p.cat)+' · '+esc(cap(colorNombre(p)))+'</div></div></div>';
-});
+html+=lookHTML({ocasion:r.tipo.occ,prendas:d.prendas},{label:'Look'});
 }
 html+='</div>';
 });
@@ -1991,13 +2013,7 @@ if(res.length>=3) break;
 let html='<div class="detail-title">Outfits así</div>'+
 '<div class="detail-sub">Inspirado en tu foto · '+esc(it.colores.join(' + '))+'</div>';
 res.forEach((ids,i)=>{
-html+='<div class="fld"><label>Opción '+(i+1)+'</label>';
-ids.forEach(pid=>{
-const q=getPrenda(pid); if(!q) return;
-html+='<div class="orow">'+renderThumb(q)+'<div class="oinfo"><div class="oname">'+esc(q.nombre)+'</div>'+
-'<div class="ocat">'+esc(CAT_LABEL[q.cat]||q.cat)+' · '+esc(cap(colorNombre(q)))+'</div></div></div>';
-});
-html+='</div>';
+html+=lookHTML({ocasion:it.ocasion||'casual',prendas:ids},{label:'Opción '+(i+1)});
 });
 html+='<button class="btn ghost wide" id="icClose">Cerrar</button>';
 openSheet(html);
