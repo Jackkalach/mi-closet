@@ -227,11 +227,37 @@ border-top:1px solid var(--line);display:flex;padding-bottom:var(--safe-b);
 max-width:640px;margin:0 auto;
 }
 .tab{
-flex:1;background:none;border:none;padding:11px 2px 9px;cursor:pointer;
-font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+flex:1;background:none;border:none;padding:11px 1px 9px;cursor:pointer;
+font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
 border-top:1px solid transparent;margin-top:-1px;
 }
 .tab.active{color:var(--ink);border-top-color:var(--ink)}
+
+
+.trip-hero{border-bottom:1px solid var(--line);padding:20px 0 14px;margin-top:6px}
+.trip-title{font-family:var(--serif);font-size:28px;font-weight:400;line-height:1.1}
+.trip-sub{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:8px 0 12px}
+.trip-stats{font-size:12px;color:var(--muted);line-height:1.7}
+.trip-stats b{color:var(--ink);font-weight:500}
+.trip-list{margin-top:8px}
+.pack-list{list-style:none;font-size:12.5px;line-height:1.6}
+.pack-list li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pack-list li:last-child{border-bottom:none}
+.pack-list .chk{width:16px;height:16px;flex:0 0 16px;border:1px solid var(--ink);display:inline-block;text-align:center;line-height:14px;font-size:11px;cursor:pointer}
+.pack-list .chk.on{background:var(--ink);color:#fff}
+.pack-list .pdays{margin-left:auto;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+
+
+.inspo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 12px;margin-top:18px}
+@media(min-width:560px){.inspo-grid{grid-template-columns:repeat(3,1fr)}}
+.inspo-card{border:1px solid var(--line)}
+.inspo-card img{width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--soft);cursor:pointer}
+.inspo-info{padding:10px 10px 12px}
+.inspo-note{font-size:12px;line-height:1.4;margin-bottom:6px}
+.inspo-cols{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.inspo-acts{display:flex;flex-direction:column;gap:6px}
+.inspo-acts .btn{padding:8px 10px;font-size:9px}
+.inspo-empty{grid-column:1/-1}
 
 
 #toast{
@@ -250,10 +276,10 @@ z-index:60;max-width:88%;text-align:center;
 
 </style>
 <link rel="manifest" href="manifest.json">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi Clóset">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#1e2326">
+<meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 </head>
@@ -333,7 +359,31 @@ z-index:60;max-width:88%;text-align:center;
 
       <div id="pendientes"></div>
       <button class="btn solid wide" id="guardarPendientes" style="display:none">Guardar</button>
-      <div class="note">Las fotos se quedan en tu servidor, no en un teléfono. Si algo no se ve bien, lo puedes cambiar después tocando la prenda.</div>
+      <div class="note">Las fotos se quedan en tu clóset. Si algo no se ve bien, lo puedes cambiar después tocando la prenda.</div>
+    </section>
+
+    <!-- ============ VIAJES ============ -->
+    <section id="view-viajes" class="view">
+      <div class="section-head"><h2>Viajes</h2><span class="rule"></span></div>
+      <p class="lede">Dime a dónde vas, qué tipo de viaje es y cuántos días. Reviso el clima del destino y te armo la maleta con lo que tienes.</p>
+      <div class="fld"><label>Destino</label><input id="viajeDestino" type="text" placeholder="Ej. Oaxaca, Madrid, Nueva York" autocomplete="off" enterkeyhint="search"></div>
+      <div class="fld"><label>Tipo de viaje</label><div class="mini-chips" id="viajeTipo"></div></div>
+      <div class="fld"><label>¿Cuántos días vas?</label><input id="viajeDias" type="number" min="1" max="16" value="4" inputmode="numeric"></div>
+      <button class="btn solid wide" id="viajeArmar">Armar maleta</button>
+      <div id="viajeResultado"></div>
+    </section>
+
+    <!-- ============ INSPIRACIÓN ============ -->
+    <section id="view-inspo" class="view">
+      <div class="section-head"><h2>Inspiración</h2><span class="rule"></span></div>
+      <p class="lede">Sube fotos de cómo te vistes. Márcalas con los colores que llevan y te busco outfits parecidos en tu clóset.</p>
+      <label class="dropzone" for="fileInspo">
+        <span class="dz-plus">+</span>
+        <span class="dz-t">Subir foto de referencia</span>
+        <span class="dz-s">Puedes elegir varias a la vez</span>
+      </label>
+      <input id="fileInspo" type="file" accept="image/*" multiple style="display:none">
+      <div id="inspoList"></div>
     </section>
 
   </main>
@@ -341,8 +391,10 @@ z-index:60;max-width:88%;text-align:center;
   <nav class="tabbar">
     <button class="tab active" data-tab="hoy">Hoy</button>
     <button class="tab" data-tab="semana">Semana</button>
+    <button class="tab" data-tab="viajes">Viajes</button>
     <button class="tab" data-tab="inventario">Clóset</button>
     <button class="tab" data-tab="colores">Estilo</button>
+    <button class="tab" data-tab="inspo">Inspo</button>
     <button class="tab" data-tab="subir">Subir</button>
   </nav>
 
@@ -1395,6 +1447,344 @@ const h=(location.hash||'').replace('#','');
 if(['hoy','semana','inventario','colores','subir'].includes(h)) cambiarTab(h);
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+
+</script>
+<script>
+'use strict';
+
+async function fetchJSON(url,ms){
+const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),ms||9000);
+try{
+const r=await fetch(url,{signal:ctl.signal});
+if(!r.ok) throw new Error('HTTP '+r.status);
+return await r.json();
+} finally { clearTimeout(tm); }
+}
+function clampNum(v,a,b){ v=Number(v); if(!isFinite(v)) v=a; return Math.max(a,Math.min(b,v)); }
+
+const VIAJE_TIPOS=[
+{id:'ciudad',label:'Ciudad / casual',occ:'casual'},
+{id:'negocios',label:'Negocios',occ:'smart-casual'},
+{id:'formal',label:'Evento formal',occ:'formal'},
+{id:'playa',label:'Playa',occ:'casual'},
+{id:'frio',label:'Montaña / frío',occ:'casual'},
+{id:'deporte',label:'Deporte',occ:'deporte'}
+];
+let viajeTipo='ciudad';
+let ultimoViaje=null;
+
+function renderTipoViaje(){
+const tc=$('#viajeTipo'); if(!tc) return;
+[...tc.children].forEach(b=>b.classList.toggle('on',b.dataset.tipo===viajeTipo));
+}
+function initViajeUI(){
+const tc=$('#viajeTipo'); if(!tc) return;
+tc.innerHTML='';
+VIAJE_TIPOS.forEach(t=>{
+const b=el('button',t.id===viajeTipo?'on':'',esc(t.label));
+b.dataset.tipo=t.id;
+b.onclick=()=>{ viajeTipo=t.id; renderTipoViaje(); };
+tc.appendChild(b);
+});
+try{
+const last=JSON.parse(localStorage.getItem('micloset_viaje')||'null');
+if(last){
+if(last.destino) $('#viajeDestino').value=last.destino;
+if(last.tipo&&VIAJE_TIPOS.some(t=>t.id===last.tipo)) viajeTipo=last.tipo;
+if(last.dias) $('#viajeDias').value=last.dias;
+}
+}catch(e){}
+renderTipoViaje();
+}
+async function geoBuscar(q){
+const url='https://geocoding-api.open-meteo.com/v1/search?count=1&language=es&format=json&name='+encodeURIComponent(q);
+const d=await fetchJSON(url,9000);
+return (d.results&&d.results[0])||null;
+}
+async function pronosticoViaje(lat,lon,tz,dias){
+const url='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+
+'&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max'+
+'&timezone='+encodeURIComponent(tz||'auto')+'&forecast_days='+clampNum(dias,1,16);
+return fetchJSON(url,9000);
+}
+function consejosViaje(climas,tipo){
+const tips=[];
+if(!climas.length) return tips;
+const min=Math.min(...climas.map(c=>c.tMin)), max=Math.max(...climas.map(c=>c.tMax));
+const rainDays=climas.filter(c=>c.lluvia>=40||(c.code>=51&&c.code<=67)||(c.code>=80&&c.code<=82)).length;
+if(min<=8) tips.push('Va a hacer frío ('+Math.round(min)+'° mín): empaca por capas — base, suéter y chamarra.');
+else if(min<=15) tips.push('Está fresco ('+Math.round(min)+'° mín): lleva un suéter y una chamarra ligera.');
+else if(max>=29) tips.push('Va a hacer calor ('+Math.round(max)+'° máx): prendas ligeras, colores claros y telas frescas.');
+if(rainDays) tips.push('Probabilidad de lluvia '+rainDays+' de '+climas.length+' días: evita ante, seda o gamuza y lleva calzado que aguante agua.');
+if(tipo.id==='negocios') tips.push('Viaje de negocios: prioricé camisa, pantalón de vestir y calzado sobrio.');
+if(tipo.id==='formal') tips.push('Evento formal: armé los outfits con lo más arreglado que tienes.');
+if(tipo.id==='playa') tips.push('Playa: ropa ligera, colores claros y calzado fresco.');
+if(tipo.id==='frio') tips.push('Montaña / frío: piensa en tres capas y calzado cerrado.');
+if(tipo.id==='deporte') tips.push('Deporte: prioricé lo más cómodo del clóset.');
+return tips;
+}
+function renderViajeResultado(r){
+const box=$('#viajeResultado'); if(!box) return;
+const c0=r.climas[0], cN=r.climas[r.climas.length-1];
+let html='<div class="trip-hero"><div class="trip-title">'+esc(r.lugar)+'</div>'+
+'<div class="trip-sub">'+esc(r.tipo.label)+' · '+r.dias+' día'+(r.dias>1?'s':'')+' · '+
+esc(fechaBonita(c0.fecha))+(r.dias>1?(' → '+esc(fechaBonita(cN.fecha))):'')+'</div>'+
+'<div class="trip-stats">Clima pronosticado: <b>'+Math.round(Math.min(...r.climas.map(c=>c.tMin)))+'°</b> a <b>'+
+Math.round(Math.max(...r.climas.map(c=>c.tMax)))+'°</b> · lluvia máx <b>'+
+Math.round(Math.max(...r.climas.map(c=>c.lluvia||0)))+'%</b>'+
+(r.notaClima?'<br>'+esc(r.notaClima):'')+'</div></div>';
+
+if(r.tips.length){
+html+='<div class="warn" style="margin-top:16px">'+r.tips.map(t=>esc(t)).join('<br>')+'</div>';
+}
+
+if(r.maleta.length){
+html+='<div class="section-head" style="margin-top:26px"><h2>Tu maleta</h2><span class="rule"></span></div>';
+html+='<ul class="pack-list" id="packList">';
+r.maleta.forEach(m=>{
+const p=getPrenda(m.id); if(!p) return;
+html+='<li><span class="chk"></span><span>'+esc(p.nombre)+'</span>'+
+'<span class="pdays">'+(m.dias===1?'1 día':(m.dias+' días'))+'</span></li>';
+});
+html+='</ul>';
+}
+
+if(r.diasOutfits.length){
+html+='<div class="section-head" style="margin-top:26px"><h2>Día por día</h2><span class="rule"></span></div>';
+r.diasOutfits.forEach(d=>{
+const cl=d.clima;
+html+='<div class="day-block"><div class="day-title">'+esc(nombreDia(d.fecha))+' '+esc(fechaBonita(d.fecha))+
+'<span class="day-temp">'+Math.round(cl.tMin)+'–'+Math.round(cl.tMax)+'°'+
+(cl.lluvia>=30?(' · lluvia '+Math.round(cl.lluvia)+'%'):'')+'</span></div>';
+if(!d.prendas.length){
+html+='<div class="note" style="border:none;padding-top:6px">No encontré una combinación completa para este día.</div>';
+} else {
+d.prendas.forEach(pid=>{
+const p=getPrenda(pid); if(!p) return;
+html+='<div class="orow">'+renderThumb(p)+'<div class="oinfo"><div class="oname">'+esc(p.nombre)+'</div>'+
+'<div class="ocat">'+esc(CAT_LABEL[p.cat]||p.cat)+' · '+esc(cap(colorNombre(p)))+'</div></div></div>';
+});
+}
+html+='</div>';
+});
+}
+html+='<div class="note">Clima de Open-Meteo para el destino. Los outfits se sacan de tu clóset actual; si falta algo, súbelo y vuelve a armar la maleta.</div>';
+box.innerHTML=html;
+box.querySelectorAll('.chk').forEach(ch=>{ ch.onclick=()=>{ ch.classList.toggle('on'); ch.textContent=ch.classList.contains('on')?'✓':''; }; });
+}
+
+async function armarViaje(){
+const q=($('#viajeDestino').value||'').trim();
+if(!q){ toast('Escribe a dónde vas'); return; }
+const dias=clampNum($('#viajeDias').value,1,16);
+const btn=$('#viajeArmar'); const old=btn.textContent; btn.disabled=true; btn.textContent='Revisando clima…';
+const box=$('#viajeResultado'); box.innerHTML='<div class="empty">Buscando destino y clima…</div>';
+try{
+const g=await geoBuscar(q);
+if(!g) throw new Error('No encontré ese destino');
+let d;
+try{ d=await pronosticoViaje(g.latitude,g.longitude,g.timezone,dias); }
+catch(e){ throw new Error('No pude leer el clima de ese lugar'); }
+const tipo=VIAJE_TIPOS.find(t=>t.id===viajeTipo)||VIAJE_TIPOS[0];
+const times=(d.daily&&d.daily.time)||[];
+if(!times.length) throw new Error('Sin pronóstico');
+const climas=[];
+for(let i=0;i<dias;i++){
+const j=Math.min(i,times.length-1);
+climas.push({
+fecha:times[j]||fechaOffset(i),
+tMin:d.daily.temperature_2m_min[j],
+tMax:d.daily.temperature_2m_max[j],
+lluvia:d.daily.precipitation_probability_max?.[j]||0,
+code:d.daily.weathercode?.[j],
+viento:d.daily.wind_speed_10m_max?.[j]
+});
+}
+__scored={};
+const usados=[];
+const diasOutfits=[];
+for(const c of climas){
+const occs=[tipo.occ]; if(tipo.occ!=='casual') occs.push('casual');
+let ids=null;
+for(const occ of occs){ const r=generarOutfits(occ,c,usados,1); if(r&&r.length){ ids=r[0]; break; } }
+if(!ids){ const r=generarOutfits('casual',c,usados,1); ids=r&&r.length?r[0]:null; }
+if(ids) usados.push(ids);
+diasOutfits.push({fecha:c.fecha,clima:c,prendas:ids||[]});
+}
+const cuentas={};
+diasOutfits.forEach(dd=>{ dd.prendas.forEach(id=>{ cuentas[id]=(cuentas[id]||0)+1; }); });
+const ordenCat={playera:1,camisa:2,sueter:3,chamarra:4,pantalon:5,calzado:6,zapatos:6,tenis:6};
+const maleta=Object.entries(cuentas).map(([id,diasU])=>({id,dias:diasU}))
+.sort((a,b)=>{ const pa=getPrenda(a.id), pb=getPrenda(b.id);
+return (ordenCat[pa?.cat]||9)-(ordenCat[pb?.cat]||9) || (pb.dias-a.dias); });
+
+const lugar=[g.name,g.admin1,g.country].filter(Boolean).join(', ');
+const notaClima=climas.length<dias?('El pronóstico solo llega a '+times.length+' días; para el resto repetí el último dato disponible.'):'';
+const res={lugar,dias,tipo,climas,diasOutfits,maleta,tips:consejosViaje(climas,tipo),notaClima};
+ultimoViaje=res;
+try{ localStorage.setItem('micloset_viaje',JSON.stringify({destino:q,tipo:viajeTipo,dias})); }catch(e){}
+renderViajeResultado(res);
+}catch(e){
+console.error(e);
+box.innerHTML='<div class="empty">'+esc((e&&e.message)||'No pude armar el viaje')+'.<br>Revisa el nombre del destino e inténtalo de nuevo.</div>';
+toast('No pude armar el viaje');
+}finally{ btn.disabled=false; btn.textContent=old; }
+}
+
+const INSPO_KEY='inspo';
+const NEUTRAL_COLS=['blanco','crema','beige','caqui','gris','gris oscuro','negro','azul marino','marrón'];
+let inspoItems=[];
+
+async function cargarInspo(){
+try{ const arr=await storeGet(INSPO_KEY,[]); inspoItems=Array.isArray(arr)?arr:[]; }catch(e){ inspoItems=[]; }
+for(const it of inspoItems){
+if(it.img&&!PHOTO_CACHE[it.img]){
+try{ const d=await storeGet(it.img,''); if(d) PHOTO_CACHE[it.img]=d; }catch(e){}
+}
+}
+return inspoItems;
+}
+async function guardarInspo(){ try{ await storeSet(INSPO_KEY,inspoItems); }catch(e){} }
+
+function renderInspo(){
+const box=$('#inspoList'); if(!box) return;
+box.innerHTML='';
+if(!inspoItems.length){
+box.innerHTML='<div class="empty inspo-empty">Aún no has subido fotos de referencia.<br>Sube una foto de un look que te guste y la uso para buscarte outfits parecidos.</div>';
+return;
+}
+const grid=el('div','inspo-grid');
+inspoItems.forEach(it=>{
+const card=el('div','inspo-card');
+const src=PHOTO_CACHE[it.img]||'';
+card.innerHTML='<img class="iimg" loading="lazy" src="'+esc(src)+'" alt="Foto de inspiración">'+
+'<div class="inspo-info">'+
+'<div class="inspo-note">'+esc(it.nota||'Sin nota')+'</div>'+
+'<div class="inspo-cols">'+esc((it.colores&&it.colores.length)?it.colores.join(' · '):'Sin colores marcados')+'</div>'+
+'<div class="inspo-acts">'+
+'<button class="btn solid small icomb">Outfits así</button>'+
+'<button class="btn small iedit">Editar</button>'+
+'<button class="btn ghost small idel">Borrar</button>'+
+'</div></div>';
+grid.appendChild(card);
+card.querySelector('.icomb').onclick=()=>combinarInspo(it);
+card.querySelector('.iedit').onclick=()=>editarInspo(it);
+card.querySelector('.iimg').onclick=()=>editarInspo(it);
+card.querySelector('.idel').onclick=async()=>{
+inspoItems=inspoItems.filter(x=>x.id!==it.id);
+await guardarInspo(); renderInspo(); toast('Foto borrada');
+};
+});
+box.appendChild(grid);
+}
+
+function editarInspo(it){
+let cols=(it.colores||[]).slice();
+let occ=it.ocasion||'casual';
+openSheet('<div class="detail-title">Foto de inspiración</div>'+
+'<div class="detail-sub">Dime qué colores lleva y qué tipo de look es</div>'+
+'<div class="fld"><label>Nota</label><input type="text" id="iNota" value="'+esc(it.nota||'')+'" placeholder="Ej. look de oficina, viernes casual"></div>'+
+'<div class="fld"><label>Ocasión</label><div class="mini-chips" id="iOcc"></div></div>'+
+'<div class="fld"><label>Colores que lleva (hasta 4)</label><div class="mini-chips swatches" id="iCols"></div></div>'+
+'<button class="btn solid wide" id="iSave">Guardar</button>');
+const co=$('#iOcc');
+OCASIONES.forEach(o=>{
+const b=el('button',o===occ?'on':'',esc(cap(o)));
+b.onclick=()=>{ occ=o; [...co.children].forEach(x=>x.classList.remove('on')); b.classList.add('on'); };
+co.appendChild(b);
+});
+const cc=$('#iCols');
+PALETA.forEach(([n,h])=>{
+const b=el('button',cols.includes(n)?'on':'');
+b.style.background=h; b.title=n;
+b.onclick=()=>{
+if(cols.includes(n)){ cols=cols.filter(x=>x!==n); }
+else { if(cols.length>=4){ toast('Máximo 4 colores'); return; } cols.push(n); }
+b.classList.toggle('on');
+};
+cc.appendChild(b);
+});
+$('#iSave').onclick=async()=>{
+it.nota=($('#iNota').value||'').trim();
+it.ocasion=occ;
+it.colores=cols;
+await guardarInspo(); closeSheet(); renderInspo(); toast('Guardado');
+};
+}
+
+function combinarInspo(it){
+if(!it.colores||!it.colores.length){ toast('Primero marca los colores de la foto'); editarInspo(it); return; }
+const scored=scoredOutfits(it.ocasion||'casual', state.clima);
+if(!scored.length){ toast('No tengo prendas suficientes para combinar'); return; }
+const want=it.colores.map(s=>String(s).toLowerCase());
+const ranked=scored.map(c=>{
+const cs=c.ids.map(id=>{ const p=getPrenda(id); return p?colorNombre(p):''; });
+let hit=0, extra=0;
+cs.forEach(x=>{ if(want.includes(x)) hit++; else if(!NEUTRAL_COLS.includes(x)) extra++; });
+return {ids:c.ids, s:c.s + hit*2.0 - extra*1.2};
+}).sort((a,b)=>b.s-a.s);
+const seen=new Set(), res=[];
+for(const c of ranked){
+const k=[...c.ids].sort().join(',');
+if(seen.has(k)) continue; seen.add(k); res.push(c.ids);
+if(res.length>=3) break;
+}
+let html='<div class="detail-title">Outfits así</div>'+
+'<div class="detail-sub">Inspirado en tu foto · '+esc(it.colores.join(' + '))+'</div>';
+res.forEach((ids,i)=>{
+html+='<div class="fld"><label>Opción '+(i+1)+'</label>';
+ids.forEach(pid=>{
+const q=getPrenda(pid); if(!q) return;
+html+='<div class="orow">'+renderThumb(q)+'<div class="oinfo"><div class="oname">'+esc(q.nombre)+'</div>'+
+'<div class="ocat">'+esc(CAT_LABEL[q.cat]||q.cat)+' · '+esc(cap(colorNombre(q)))+'</div></div></div>';
+});
+html+='</div>';
+});
+html+='<button class="btn ghost wide" id="icClose">Cerrar</button>';
+openSheet(html);
+$('#icClose').onclick=closeSheet;
+}
+
+async function subirInspoFiles(files){
+const arr=[...(files||[])];
+if(!arr.length) return;
+toast('Subiendo foto…');
+let ok=0;
+for(const f of arr){
+if(!f.type.startsWith('image/')) continue;
+try{
+const up=await apiSubirFoto(f);
+inspoItems.unshift({
+id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+img:up.img, nota:'', ocasion:'casual', colores:[], fecha:fechaCDMX()
+});
+ok++;
+}catch(e){ console.error(e); }
+}
+await guardarInspo();
+renderInspo();
+toast(ok?('Foto guardada. Toca Editar para marcar sus colores.'):'No pude guardar la foto');
+if(ok&&inspoItems.length) editarInspo(inspoItems[0]);
+}
+
+function initExtra(){
+initViajeUI();
+const arm=$('#viajeArmar'); if(arm) arm.onclick=armarViaje;
+const fv=$('#fileInspo'); if(fv) fv.onchange=e=>{ subirInspoFiles(e.target.files); e.target.value=''; };
+document.querySelectorAll('.tab').forEach(t=>{
+const tab=t.dataset.tab;
+if(tab==='viajes'||tab==='inspo'){
+t.addEventListener('click',()=>{
+if(tab==='viajes'&&ultimoViaje) renderViajeResultado(ultimoViaje);
+if(tab==='inspo') cargarInspo().then(renderInspo);
+});
+}
+});
+const h=(location.hash||'').replace('#','');
+if(h==='viajes'||h==='inspo'){ setTimeout(()=>{ if(typeof cambiarTab==='function') cambiarTab(h); },0); }
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initExtra);
+else initExtra();
 
 </script>
 </body>
