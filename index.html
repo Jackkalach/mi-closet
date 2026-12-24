@@ -354,7 +354,7 @@ z-index:60;max-width:88%;text-align:center;
     <!-- ============ SUBIR ============ -->
     <section id="view-subir" class="view">
       <div class="section-head"><h2>Subir prendas</h2><span class="rule"></span></div>
-      <p class="lede">Toma la foto o elige las que ya tienes en tu carrete. Después me dices qué es y de qué color, y queda guardada en tu clóset para siempre. Si una foto trae varias prendas, toca <b>✂︎ Separar varias prendas</b> y marca un recuadro por cada una.</p>
+      <p class="lede">Toma la foto o elige las que ya tienes en tu carrete. Si la foto trae varias prendas sobre un fondo liso, <b>yo las separo solita</b> y te las dejo en la cola para que solo revises color y categoría. Si alguna no se separó bien, toca <b>✂︎ Recortar a mano</b>.</p>
 
       <label class="dropzone" for="fileFotos">
         <span class="dz-plus">+</span>
@@ -1380,12 +1380,123 @@ toast('Colores guardados');
 }
 
 let pendientes=[];
-function addFotos(files){
-for(const f of files){
-if(!f.type.startsWith('image/')) continue;
+function _imgDeFile(file){
+return new Promise((res,rej)=>{
+const url=URL.createObjectURL(file); const img=new Image();
+img.onload=()=>res({img,url});
+img.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('imagen inválida')); };
+img.src=url;
+});
+}
+function _mediana(a){ const s=a.slice().sort((x,y)=>x-y); return s[Math.floor(s.length/2)]||0; }
+function _colorCercano(hex){
+let best='blanco', bd=1e9;
+for(const [n,c] of PALETA){ const d=colorDist(hex,c); if(d<bd){ bd=d; best=n; } }
+return best;
+}
+async function autoSegmentar(file){
+const {img,url}=await _imgDeFile(file);
+try{
+const nw=img.naturalWidth||img.width, nh=img.naturalHeight||img.height;
+const sc=Math.min(1,420/Math.max(nw,nh));
+const w=Math.max(1,Math.round(nw*sc)), h=Math.max(1,Math.round(nh*sc));
+const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+const ctx=cv.getContext('2d'); ctx.drawImage(img,0,0,w,h);
+const data=ctx.getImageData(0,0,w,h).data;
+const sr=[],sg=[],sb=[]; const st=2;
+for(let x=0;x<w;x+=st){ for(const y of [0,1,2,h-3,h-2,h-1]){ const i=(y*w+x)*4; sr.push(data[i]); sg.push(data[i+1]); sb.push(data[i+2]); } }
+for(let y=0;y<h;y+=st){ for(const x of [0,1,2,w-3,w-2,w-1]){ const i=(y*w+x)*4; sr.push(data[i]); sg.push(data[i+1]); sb.push(data[i+2]); } }
+const BR=_mediana(sr), BG=_mediana(sg), BB=_mediana(sb);
+const mask=new Uint8Array(w*h), thr=42, t2=thr*thr;
+for(let p=0;p<w*h;p++){
+const i=p*4, dr=data[i]-BR, dg=data[i+1]-BG, db=data[i+2]-BB;
+if(dr*dr+dg*dg+db*db>t2) mask[p]=1;
+}
+const seen=new Uint8Array(w*h), stack=new Int32Array(w*h), comps=[];
+for(let p0=0;p0<w*h;p0++){
+if(!mask[p0]||seen[p0]) continue;
+let sp=0; stack[sp++]=p0; seen[p0]=1;
+let minx=w,miny=h,maxx=0,maxy=0,area=0;
+while(sp>0){
+const p=stack[--sp]; const y=(p/w)|0, x=p-y*w; area++;
+if(x<minx)minx=x; if(x>maxx)maxx=x; if(y<miny)miny=y; if(y>maxy)maxy=y;
+for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+if(!dx&&!dy) continue;
+const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=w||ny>=h) continue;
+const q=ny*w+nx; if(mask[q]&&!seen[q]){ seen[q]=1; stack[sp++]=q; }
+}
+}
+if(area>=w*h*0.012) comps.push({minx,miny,maxx,maxy,area});
+}
+if(comps.length<2) return null;
+const boxes=comps.map(c=>({minx:c.minx,miny:c.miny,maxx:c.maxx,maxy:c.maxy,area:c.area}));
+const pad=Math.round(Math.max(w,h)*0.025);
+let cambio=true;
+while(cambio){
+cambio=false;
+outer: for(let i=0;i<boxes.length;i++) for(let j=i+1;j<boxes.length;j++){
+const a=boxes[i], b=boxes[j];
+if(a.minx-pad<=b.maxx+pad && b.minx-pad<=a.maxx+pad && a.miny-pad<=b.maxy+pad && b.miny-pad<=a.maxy+pad){
+a.minx=Math.min(a.minx,b.minx); a.miny=Math.min(a.miny,b.miny);
+a.maxx=Math.max(a.maxx,b.maxx); a.maxy=Math.max(a.maxy,b.maxy);
+boxes.splice(j,1); cambio=true; break outer;
+}
+}
+}
+const buenas=boxes.filter(b=>{
+const bw=b.maxx-b.minx+1, bh=b.maxy-b.miny+1;
+return bw>=w*0.08 && bh>=h*0.08 && bw*bh>=w*h*0.02;
+});
+if(buenas.length<2) return null;
+buenas.sort((a,b)=> (Math.abs(a.miny-b.miny)>h*0.1 ? a.miny-b.miny : a.minx-b.minx));
+const kx=nw/w, ky=nh/h, out=[];
+for(const b of buenas){
+const px=Math.round((b.maxx-b.minx)*0.03)+2, py=Math.round((b.maxy-b.miny)*0.03)+2;
+const x0=Math.max(0,(b.minx-px))*kx, y0=Math.max(0,(b.miny-py))*ky;
+const x1=Math.min(nw,(b.maxx+1+px))*kx, y1=Math.min(nh,(b.maxy+1+py))*ky;
+const cw=Math.max(1,Math.round(x1-x0)), chh=Math.max(1,Math.round(y1-y0));
+const c2=document.createElement('canvas'); c2.width=cw; c2.height=chh;
+c2.getContext('2d').drawImage(img,x0,y0,cw,chh,0,0,cw,chh);
+const blob=await new Promise(r=>c2.toBlob(r,'image/jpeg',0.88));
+if(!blob) continue;
+let r=0,g=0,bl=0,n=0;
+for(let y=b.miny;y<=b.maxy;y+=2)for(let x=b.minx;x<=b.maxx;x+=2){
+const p=y*w+x; if(mask[p]){ const i=p*4; r+=data[i]; g+=data[i+1]; bl+=data[i+2]; n++; }
+}
+let colorName='blanco';
+if(n){ const hex='#'+[r/n,g/n,bl/n].map(v=>('0'+Math.round(v).toString(16)).slice(-2)).join(''); colorName=_colorCercano(hex); }
+out.push({file:new File([blob],'prenda.jpg',{type:'image/jpeg'}), url:URL.createObjectURL(blob), colorName});
+}
+return out.length>=2?out:null;
+} finally { URL.revokeObjectURL(url); }
+}
+async function addFotos(files){
+const arr=[...(files||[])].filter(f=>f&&f.type&&f.type.startsWith('image/'));
+if(!arr.length) return;
+maybeShowBusy('Separando prendas…');
+try{
+for(const f of arr){
+let segs=null;
+try{ segs=await autoSegmentar(f); }catch(e){ console.warn('auto-separar',e); }
+if(segs&&segs.length>=2){
+for(const s of segs) pendientes.push({file:s.file,url:s.url,cat:'playera',color:s.colorName,tejido:'',ocasion:'casual',nombre:''});
+toast('Separé '+segs.length+' prendas de una foto. Revisa y guarda.');
+} else {
 pendientes.push({file:f,url:URL.createObjectURL(f),cat:'playera',color:'blanco',tejido:'',ocasion:'casual',nombre:''});
 }
+}
+} finally { maybeShowBusy(null); }
 renderPendientes();
+}
+let _busyEl=null;
+function maybeShowBusy(txt){
+if(!txt){ if(_busyEl){ _busyEl.remove(); _busyEl=null; } return; }
+if(!_busyEl){
+_busyEl=el('div','','');
+_busyEl.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#1e2326;color:#fff;padding:12px 18px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;z-index:300;border-radius:2px';
+document.body.appendChild(_busyEl);
+}
+_busyEl.textContent=txt;
 }
 function nombreAuto(x){ return CAT_LABEL[x.cat]+' '+x.color; }
 function renderPendientes(){
@@ -1401,7 +1512,7 @@ c.innerHTML='<div class="ph-row"><div class="pv"><img src="'+x.url+'"></div><div
 '<div class="fld"><label>Ocasión</label><div class="mini-chips occs"></div></div>'+
 '<div class="fld"><label>Tejido (opcional)</label><input type="text" class="tej" placeholder="algodón, lino, lana…"></div>'+
 '<div class="fld"><label>Nombre</label><input type="text" class="nom" placeholder="'+esc(nombreAuto(x))+'"</div>'+
-'<button class="link recortar">✂︎ Separar varias prendas de esta foto</button>'+
+'<button class="link recortar">✂︎ Recortar a mano</button>'+
 '<button class="link quitar">Quitar esta foto</button>'+
 '</div></div>';
 const cc=c.querySelector('.cats');
